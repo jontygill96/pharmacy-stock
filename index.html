@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1F4E79">
+<title>Pharmacy Stock</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f8;min-height:100vh}
+.app{max-width:480px;margin:0 auto;background:#fff;min-height:100vh;display:flex;flex-direction:column;position:relative}
+.header{background:#1F4E79;color:#fff;padding:14px 16px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.header-title{font-size:17px;font-weight:600}
+.header-sub{font-size:11px;opacity:0.75;margin-top:2px}
+.header-right{font-size:11px;opacity:0.8;text-align:right;line-height:1.5}
+.nav{display:flex;background:#fff;border-bottom:1px solid #e2e8f0;position:sticky;top:56px;z-index:40}
+.nav-btn{flex:1;padding:10px 4px;font-size:11px;font-weight:600;border:none;background:none;cursor:pointer;color:#94a3b8;border-bottom:2px solid transparent}
+.nav-btn.active{color:#1F4E79;border-bottom:2px solid #1F4E79}
+.screen{flex:1;padding:12px;display:none;padding-bottom:80px}
+.screen.active{display:block}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat-card{background:#f8fafc;border-radius:10px;padding:12px;text-align:center;border:1px solid #e2e8f0}
+.stat-num{font-size:26px;font-weight:700}
+.stat-label{font-size:10px;color:#64748b;margin-top:2px;font-weight:500;text-transform:uppercase;letter-spacing:0.03em}
+.med-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:8px;border-left:4px solid #e2e8f0;cursor:pointer;transition:background 0.1s}
+.med-card:active{background:#f8fafc}
+.med-card.exp-critical{border-left-color:#000;background:#fafafa}
+.med-card.exp-red{border-left-color:#dc2626}
+.med-card.exp-yellow{border-left-color:#d97706}
+.med-card.exp-ok{border-left-color:#16a34a}
+.med-name{font-size:14px;font-weight:600;color:#1e293b}
+.med-meta{font-size:11px;color:#64748b;margin-top:3px}
+.badges{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.badge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600}
+.badge-critical{background:#111;color:#fff}
+.badge-red{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.badge-yellow{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+.badge-ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.badge-low{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+.badge-stock-ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.fab{position:fixed;bottom:24px;right:16px;width:52px;height:52px;border-radius:50%;background:#1F4E79;color:#fff;border:none;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(31,78,121,0.4);z-index:30}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:flex-end;justify-content:center;z-index:100}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 32px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:#e2e8f0;border-radius:2px;margin:0 auto 16px}
+.modal h2{font-size:17px;font-weight:600;margin-bottom:16px;color:#1e293b}
+.form-group{margin-bottom:12px}
+.form-group label{font-size:12px;color:#64748b;display:block;margin-bottom:5px;font-weight:500}
+.form-group input,.form-group select{width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;font-size:15px;background:#fff;color:#1e293b;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:#1F4E79}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{padding:12px 20px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer;transition:all 0.15s;width:100%;margin-top:8px}
+.btn-primary{background:#1F4E79;color:#fff}
+.btn-primary:active{background:#163d61}
+.btn-danger{background:#dc2626;color:#fff;margin-top:6px}
+.btn-secondary{background:#f1f5f9;color:#475569;margin-top:6px}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:13px}
+.detail-row:last-child{border-bottom:none}
+.detail-label{color:#64748b;font-weight:500}
+.detail-val{color:#1e293b;font-weight:600;text-align:right;max-width:60%}
+.search-bar{width:100%;padding:10px 14px;border:1px solid #e2e8f0;border-radius:12px;font-size:14px;margin-bottom:10px;background:#f8fafc;color:#1e293b;outline:none}
+.search-bar:focus{background:#fff;border-color:#1F4E79}
+.filter-row{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.filter-chip{padding:5px 14px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid #e2e8f0;background:#f8fafc;cursor:pointer;white-space:nowrap;color:#64748b}
+.filter-chip.active{background:#1F4E79;color:#fff;border-color:#1F4E79}
+.log-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:8px}
+.log-top{display:flex;justify-content:space-between;align-items:center}
+.log-med{font-size:13px;font-weight:600;color:#1e293b}
+.log-qty{font-size:13px;font-weight:700;color:#dc2626}
+.log-sub{font-size:11px;color:#64748b;margin-top:3px}
+.empty{text-align:center;padding:48px 20px;color:#94a3b8;font-size:14px}
+.empty-icon{font-size:40px;margin-bottom:12px}
+.section-title{font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin:14px 0 8px}
+.report-card{background:#f8fafc;border-radius:10px;padding:12px;margin-bottom:8px;border:1px solid #e2e8f0}
+.report-med{font-size:13px;font-weight:600;color:#1e293b}
+.report-detail{font-size:11px;color:#64748b;margin-top:3px}
+.progress-bar{height:5px;background:#e2e8f0;border-radius:3px;margin-top:8px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;background:#1F4E79}
+.loader{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 20px;color:#94a3b8;gap:12px}
+.spinner{width:32px;height:32px;border:3px solid #e2e8f0;border-top:3px solid #1F4E79;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;z-index:200;opacity:0;transition:opacity 0.2s;white-space:nowrap}
+.toast.show{opacity:1}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block;margin-right:4px}
+.offline-dot{width:7px;height:7px;border-radius:50%;background:#fbbf24;display:inline-block;margin-right:4px}
+.close-btn{float:right;background:none;border:none;font-size:22px;cursor:pointer;color:#94a3b8;line-height:1;padding:0 2px;margin-top:-2px}
+.alert-banner{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#991b1b;font-weight:500}
+.d-stock-info{font-size:12px;color:#64748b;background:#f8fafc;padding:8px 12px;border-radius:8px;margin-bottom:8px;display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="header-title">Pharmacy Stock</div>
+      <div class="header-sub" id="header-date"></div>
+    </div>
+    <div class="header-right" id="header-stats"></div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showScreen('stock',this)">Stock</button>
+    <button class="nav-btn" onclick="showScreen('dispense',this)">Dispense</button>
+    <button class="nav-btn" onclick="showScreen('log',this)">Log</button>
+    <button class="nav-btn" onclick="showScreen('report',this)">Report</button>
+  </div>
+
+  <div id="screen-stock" class="screen active">
+    <div class="summary-grid">
+      <div class="stat-card"><div class="stat-num" id="s-total">-</div><div class="stat-label">Total medicines</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-low" style="color:#dc2626">-</div><div class="stat-label">Low stock</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-exp7" style="color:#111">-</div><div class="stat-label">Expiring &le;7 days</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-exp30" style="color:#dc2626">-</div><div class="stat-label">Expiring &le;30 days</div></div>
+    </div>
+    <input class="search-bar" type="text" placeholder="Search medicine or batch..." oninput="renderStock()" id="search">
+    <div class="filter-row">
+      <div class="filter-chip active" onclick="setFilter('all',this)">All</div>
+      <div class="filter-chip" onclick="setFilter('critical',this)">Urgent</div>
+      <div class="filter-chip" onclick="setFilter('low',this)">Low stock</div>
+      <div class="filter-chip" onclick="setFilter('tablet',this)">Tablets</div>
+      <div class="filter-chip" onclick="setFilter('syrup',this)">Syrups</div>
+      <div class="filter-chip" onclick="setFilter('capsule',this)">Capsules</div>
+      <div class="filter-chip" onclick="setFilter('inhaler',this)">Inhalers</div>
+    </div>
+    <div id="med-list"><div class="loader"><div class="spinner"></div><span>Loading medicines...</span></div></div>
+  </div>
+
+  <div id="screen-dispense" class="screen">
+    <div class="section-title">Dispense medicine</div>
+    <div class="form-group"><label>Patient name *</label><input type="text" id="d-patient" placeholder="Enter patient name"></div>
+    <div class="form-group"><label>Select medicine &amp; batch *</label>
+      <select id="d-med" onchange="updateDispenseBatch()"><option value="">-- Select medicine --</option></select>
+    </div>
+    <div class="form-group"><label>Batch number</label><input type="text" id="d-batch" readonly style="background:#f8fafc;color:#64748b"></div>
+    <div class="d-stock-info" id="d-stock-info"></div>
+    <div class="form-group"><label>Quantity to dispense *</label><input type="number" id="d-qty" placeholder="0" min="1"></div>
+    <div class="form-group"><label>Dispensed by *</label><input type="text" id="d-by" placeholder="Staff name"></div>
+    <div class="form-group"><label>Notes (optional)</label><input type="text" id="d-notes" placeholder="Any remarks..."></div>
+    <button class="btn btn-primary" onclick="dispense()">Confirm dispense</button>
+  </div>
+
+  <div id="screen-log" class="screen">
+    <div class="section-title">Dispense log</div>
+    <input class="search-bar" type="text" placeholder="Search by patient or medicine..." oninput="renderLog()" id="log-search">
+    <div id="log-list"><div class="loader"><div class="spinner"></div><span>Loading log...</span></div></div>
+  </div>
+
+  <div id="screen-report" class="screen">
+    <div class="section-title">Monthly summary</div>
+    <div class="summary-grid" id="report-summary"></div>
+    <div class="section-title" style="margin-top:16px">Top dispensed this month</div>
+    <div id="report-list"></div>
+    <div class="section-title" style="margin-top:16px">Expiry alerts</div>
+    <div id="report-expiry"></div>
+  </div>
+</div>
+
+<button class="fab" id="fab-btn" onclick="openAddModal()">+</button>
+<div class="toast" id="toast"></div>
+
+<div id="modal-add" style="display:none" class="modal-bg" onclick="bgClose(event,'modal-add')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="close-btn" onclick="closeModal('modal-add')">&#x2715;</button>
+    <h2 id="modal-title">Add medicine</h2>
+    <input type="hidden" id="edit-id">
+    <div class="form-group"><label>Medicine name *</label><input type="text" id="m-name" placeholder="e.g. Paracetamol 500mg"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Type *</label>
+        <select id="m-type">
+          <option>Tablet</option><option>Capsule</option><option>Syrup</option>
+          <option>Inhaler</option><option>Injection</option><option>Sachet</option>
+          <option>Drops</option><option>Cream</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Batch number *</label><input type="text" id="m-batch" placeholder="e.g. BT-2201"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Expiry date *</label><input type="date" id="m-expiry"></div>
+      <div class="form-group"><label>Qty in stock *</label><input type="number" id="m-qty" placeholder="0" min="0"></div>
+    </div>
+    <div class="form-group"><label>Low stock threshold *</label><input type="number" id="m-threshold" placeholder="e.g. 50" min="0"></div>
+    <button class="btn btn-primary" id="save-btn" onclick="saveMedicine()">Save medicine</button>
+    <button class="btn btn-danger" id="delete-btn" onclick="deleteMedicine()" style="display:none">Delete medicine</button>
+    <button class="btn btn-secondary" onclick="closeModal('modal-add')">Cancel</button>
+  </div>
+</div>
+
+<div id="modal-detail" style="display:none" class="modal-bg" onclick="bgClose(event,'modal-detail')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="close-btn" onclick="closeModal('modal-detail')">&#x2715;</button>
+    <h2 id="det-name"></h2>
+    <div id="det-content"></div>
+    <button class="btn btn-primary" onclick="editFromDetail()" style="margin-top:14px">Edit / Update stock</button>
+    <button class="btn btn-secondary" onclick="closeModal('modal-detail')">Close</button>
+  </div>
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzf4eFLIBLom6-FkL9dAN-ia8zPlBP56LIEKY87pbwVrTrhC5xZO89pCyjJ1GluXwya/exec';
+let medicines = [], dispenseLogs = [], currentFilter = 'all', detailId = null, saving = false;
+
+function api(params) {
+  const url = API + '?' + new URLSearchParams(params);
+  return fetch(url).then(r => r.json());
+}
+
+function apiPost(data) {
+  return fetch(API, {method:'POST', body: JSON.stringify(data)}).then(r => r.json());
+}
+
+function toast(msg, duration=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function daysUntil(dateStr) {
+  if(!dateStr) return 9999;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const exp = new Date(dateStr); exp.setHours(0,0,0,0);
+  return Math.ceil((exp - today) / 86400000);
+}
+
+function expiryClass(days) {
+  if(days <= 7) return 'critical';
+  if(days <= 30) return 'red';
+  if(days <= 90) return 'yellow';
+  return 'ok';
+}
+
+function expiryBadge(days) {
+  if(days <= 0) return '<span class="badge badge-critical">Expired</span>';
+  if(days <= 7) return '<span class="badge badge-critical">' + days + 'd left</span>';
+  if(days <= 30) return '<span class="badge badge-red">' + days + 'd left</span>';
+  if(days <= 90) return '<span class="badge badge-yellow">' + days + 'd left</span>';
+  return '<span class="badge badge-ok">' + days + 'd left</span>';
+}
+
+function stockBadge(m) {
+  return m.qty <= m.threshold
+    ? '<span class="badge badge-low">&#9888; Low: ' + m.qty + '</span>'
+    : '<span class="badge badge-stock-ok">Stock: ' + m.qty + '</span>';
+}
+
+function getSorted(list) {
+  return [...list].sort((a,b) => {
+    if(a.name < b.name) return -1;
+    if(a.name > b.name) return 1;
+    return new Date(a.expiry) - new Date(b.expiry);
+  });
+}
+
+function updateHeader() {
+  const now = new Date();
+  document.getElementById('header-date').textContent = now.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  const low = medicines.filter(m => m.qty <= m.threshold).length;
+  const exp7 = medicines.filter(m => daysUntil(m.expiry) <= 7).length;
+  let info = [];
+  if(low) info.push(low + ' low stock');
+  if(exp7) info.push(exp7 + ' expiring soon');
+  document.getElementById('header-stats').innerHTML = '<span class="sync-dot"></span>' + (info.join(' | ') || 'All good');
+}
+
+function updateSummary() {
+  document.getElementById('s-total').textContent = medicines.length;
+  document.getElementById('s-low').textContent = medicines.filter(m => m.qty <= m.threshold).length;
+  document.getElementById('s-exp7').textContent = medicines.filter(m => daysUntil(m.expiry) <= 7).length;
+  document.getElementById('s-exp30').textContent = medicines.filter(m => { const d = daysUntil(m.expiry); return d <= 30 && d > 7; }).length;
+}
+
+function renderStock() {
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  let list = getSorted(medicines);
+  if(q) list = list.filter(m => m.name.toLowerCase().includes(q) || (m.batch||'').toLowerCase().includes(q) || m.type.toLowerCase().includes(q));
+  if(currentFilter === 'critical') list = list.filter(m => daysUntil(m.expiry) <= 7);
+  else if(currentFilter === 'low') list = list.filter(m => m.qty <= m.threshold);
+  else if(currentFilter !== 'all') list = list.filter(m => m.type.toLowerCase() === currentFilter);
+  const el = document.getElementById('med-list');
+  if(!list.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">&#128138;</div>No medicines found</div>'; return; }
+  el.innerHTML = list.map(m => {
+    const days = daysUntil(m.expiry);
+    const cls = expiryClass(days);
+    return '<div class="med-card exp-' + cls + '" onclick="openDetail(\'' + m.id + '\')">' +
+      '<div class="med-name">' + m.name + '</div>' +
+      '<div class="med-meta">' + m.type + ' &bull; Batch: ' + m.batch + '</div>' +
+      '<div class="badges">' + expiryBadge(days) + stockBadge(m) + '</div></div>';
+  }).join('');
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderStock();
+}
+
+function openDetail(id) {
+  const m = medicines.find(x => x.id == id);
+  if(!m) return;
+  detailId = id;
+  const days = daysUntil(m.expiry);
+  const col = days<=7?'#111':days<=30?'#dc2626':days<=90?'#d97706':'#16a34a';
+  document.getElementById('det-name').textContent = m.name;
+  document.getElementById('det-content').innerHTML =
+    row('Type', m.type) + row('Batch number', m.batch) +
+    row('Expiry date', m.expiry) +
+    row('Days until expiry', '<span style="color:' + col + ';font-weight:700">' + days + ' days</span>') +
+    row('Qty in stock', m.qty) + row('Low stock threshold', m.threshold) +
+    row('Stock status', m.qty <= m.threshold ? '<span style="color:#dc2626">&#9888; Low stock</span>' : '<span style="color:#16a34a">&#10003; OK</span>');
+  document.getElementById('modal-detail').style.display = 'flex';
+}
+
+function row(label, val) {
+  return '<div class="detail-row"><span class="detail-label">' + label + '</span><span class="detail-val">' + val + '</span></div>';
+}
+
+function editFromDetail() {
+  closeModal('modal-detail');
+  openEditModal(detailId);
+}
+
+function openAddModal() {
+  document.getElementById('modal-title').textContent = 'Add medicine';
+  document.getElementById('edit-id').value = '';
+  ['m-name','m-batch','m-expiry','m-qty','m-threshold'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('m-type').value = 'Tablet';
+  document.getElementById('delete-btn').style.display = 'none';
+  document.getElementById('modal-add').style.display = 'flex';
+}
+
+function openEditModal(id) {
+  const m = medicines.find(x => x.id == id);
+  if(!m) return;
+  document.getElementById('modal-title').textContent = 'Edit medicine';
+  document.getElementById('edit-id').value = id;
+  document.getElementById('m-name').value = m.name;
+  document.getElementById('m-type').value = m.type;
+  document.getElementById('m-batch').value = m.batch;
+  document.getElementById('m-expiry').value = m.expiry;
+  document.getElementById('m-qty').value = m.qty;
+  document.getElementById('m-threshold').value = m.threshold;
+  document.getElementById('delete-btn').style.display = 'block';
+  document.getElementById('modal-add').style.display = 'flex';
+}
+
+function saveMedicine() {
+  if(saving) return;
+  const name = document.getElementById('m-name').value.trim();
+  const batch = document.getElementById('m-batch').value.trim();
+  const expiry = document.getElementById('m-expiry').value;
+  const qty = parseInt(document.getElementById('m-qty').value);
+  const threshold = parseInt(document.getElementById('m-threshold').value);
+  if(!name || !batch || !expiry || isNaN(qty) || isNaN(threshold)) { toast('Please fill all fields'); return; }
+  const editId = document.getElementById('edit-id').value;
+  const data = {name, type: document.getElementById('m-type').value, batch, expiry, qty, threshold};
+  saving = true;
+  document.getElementById('save-btn').textContent = 'Saving...';
+  const call = editId ? apiPost({action:'updateMedicine', id: editId, ...data}) : apiPost({action:'addMedicine', ...data});
+  call.then(r => {
+    if(r.status === 'ok') { toast(editId ? 'Medicine updated' : 'Medicine added'); closeModal('modal-add'); loadMedicines(); }
+    else toast('Error: ' + r.message);
+  }).catch(() => toast('Connection error. Check internet.')).finally(() => {
+    saving = false;
+    document.getElementById('save-btn').textContent = 'Save medicine';
+  });
+}
+
+function deleteMedicine() {
+  const id = document.getElementById('edit-id').value;
+  if(!id || !confirm('Delete this medicine permanently?')) return;
+  apiPost({action:'deleteMedicine', id}).then(r => {
+    if(r.status === 'ok') { toast('Medicine deleted'); closeModal('modal-add'); loadMedicines(); }
+    else toast('Error: ' + r.message);
+  }).catch(() => toast('Connection error'));
+}
+
+function populateDispenseSelect() {
+  const sel = document.getElementById('d-med');
+  const sorted = getSorted(medicines);
+  sel.innerHTML = '<option value="">-- Select medicine --</option>' +
+    sorted.map(m => '<option value="' + m.id + '">' + m.name + ' (' + m.batch + ') — ' + m.qty + ' left</option>').join('');
+}
+
+function updateDispenseBatch() {
+  const id = document.getElementById('d-med').value;
+  const m = medicines.find(x => x.id == id);
+  const info = document.getElementById('d-stock-info');
+  if(m) {
+    document.getElementById('d-batch').value = m.batch;
+    info.style.display = 'block';
+    info.textContent = 'Available: ' + m.qty + ' units | Low stock threshold: ' + m.threshold + (m.qty <= m.threshold ? ' ⚠ Currently low' : '');
+  } else {
+    document.getElementById('d-batch').value = '';
+    info.style.display = 'none';
+  }
+}
+
+function dispense() {
+  if(saving) return;
+  const patient = document.getElementById('d-patient').value.trim();
+  const medId = document.getElementById('d-med').value;
+  const qty = parseInt(document.getElementById('d-qty').value);
+  const by = document.getElementById('d-by').value.trim();
+  const notes = document.getElementById('d-notes').value.trim();
+  if(!patient || !medId || isNaN(qty) || qty <= 0 || !by) { toast('Please fill all required fields'); return; }
+  const m = medicines.find(x => x.id == medId);
+  if(!m) return;
+  if(qty > m.qty) { toast('Not enough stock. Available: ' + m.qty); return; }
+  saving = true;
+  const newQty = m.qty - qty;
+  apiPost({action:'dispense', patient, medId: m.id, medName: m.name, medType: m.type, batch: m.batch, expiry: m.expiry, newQty, threshold: m.threshold, qty, by, notes})
+    .then(r => {
+      if(r.status === 'ok') {
+        m.qty = newQty;
+        toast('Dispensed. Remaining: ' + newQty + ' units');
+        ['d-patient','d-qty','d-notes'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('d-med').value = '';
+        document.getElementById('d-batch').value = '';
+        document.getElementById('d-stock-info').style.display = 'none';
+        updateHeader(); updateSummary(); renderStock(); populateDispenseSelect();
+      } else toast('Error: ' + r.message);
+    }).catch(() => toast('Connection error')).finally(() => saving = false);
+}
+
+function loadMedicines() {
+  return api({action:'getMedicines'}).then(r => {
+    if(r.status === 'ok') {
+      medicines = r.data.map(m => ({...m, qty: parseInt(m.qty)||0, threshold: parseInt(m.threshold)||0}));
+      updateHeader(); updateSummary(); renderStock();
+    }
+  }).catch(() => {
+    document.getElementById('med-list').innerHTML = '<div class="empty"><div class="empty-icon">&#128246;</div>Could not connect. Check internet.</div>';
+  });
+}
+
+function loadLogs() {
+  return api({action:'getLogs'}).then(r => {
+    if(r.status === 'ok') dispenseLogs = r.data;
+    renderLog();
+  }).catch(() => {
+    document.getElementById('log-list').innerHTML = '<div class="empty">Could not load log</div>';
+  });
+}
+
+function renderLog() {
+  const q = (document.getElementById('log-search').value || '').toLowerCase();
+  let logs = dispenseLogs;
+  if(q) logs = logs.filter(l => (l.patient||'').toLowerCase().includes(q) || (l.medName||'').toLowerCase().includes(q) || (l.batch||'').toLowerCase().includes(q));
+  const el = document.getElementById('log-list');
+  if(!logs.length) { el.innerHTML = '<div class="empty"><div class="empty-icon">&#128203;</div>No dispense records yet</div>'; return; }
+  el.innerHTML = logs.map(l => {
+    const dt = l.date ? new Date(l.date) : null;
+    const dateStr = dt ? dt.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) + ' ' + dt.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}) : '';
+    return '<div class="log-card">' +
+      '<div class="log-top"><span class="log-med">' + (l.medName||'') + '</span><span class="log-qty">-' + l.qty + ' units</span></div>' +
+      '<div class="log-sub">Patient: ' + (l.patient||'') + ' &bull; Batch: ' + (l.batch||'') + '</div>' +
+      '<div class="log-sub">By: ' + (l.by||'') + (dateStr ? ' &bull; ' + dateStr : '') + '</div>' +
+      (l.notes ? '<div class="log-sub" style="color:#94a3b8;margin-top:2px">' + l.notes + '</div>' : '') +
+      '</div>';
+  }).join('');
+}
+
+function renderReport() {
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthLogs = dispenseLogs.filter(l => l.date && new Date(l.date) >= monthStart);
+  const totalDispensed = monthLogs.reduce((a,l) => a + (parseInt(l.qty)||0), 0);
+  const uniquePatients = new Set(monthLogs.map(l => l.patient)).size;
+  document.getElementById('report-summary').innerHTML =
+    '<div class="stat-card"><div class="stat-num">' + monthLogs.length + '</div><div class="stat-label">Dispenses</div></div>' +
+    '<div class="stat-card"><div class="stat-num">' + totalDispensed + '</div><div class="stat-label">Units dispensed</div></div>' +
+    '<div class="stat-card"><div class="stat-num">' + uniquePatients + '</div><div class="stat-label">Patients</div></div>' +
+    '<div class="stat-card"><div class="stat-num">' + medicines.filter(m => m.qty <= m.threshold).length + '</div><div class="stat-label">Low stock</div></div>';
+  const medCount = {};
+  monthLogs.forEach(l => { if(l.medName) medCount[l.medName] = (medCount[l.medName]||0) + (parseInt(l.qty)||0); });
+  const top = Object.entries(medCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const maxVal = top.length ? top[0][1] : 1;
+  document.getElementById('report-list').innerHTML = top.length
+    ? top.map(([name,qty]) => '<div class="report-card"><div class="report-med">' + name + '</div><div class="report-detail">' + qty + ' units dispensed</div><div class="progress-bar"><div class="progress-fill" style="width:' + Math.round(qty/maxVal*100) + '%"></div></div></div>').join('')
+    : '<div class="empty">No dispense data this month</div>';
+  const expiring = getSorted(medicines).filter(m => daysUntil(m.expiry) <= 90);
+  document.getElementById('report-expiry').innerHTML = expiring.length
+    ? expiring.map(m => { const d = daysUntil(m.expiry); return '<div class="report-card"><div class="report-med">' + m.name + ' (' + m.batch + ')</div><div class="report-detail" style="color:' + (d<=7?'#111':d<=30?'#dc2626':'#d97706') + ';font-weight:600">' + d + ' days until expiry &bull; Stock: ' + m.qty + '</div></div>'; }).join('')
+    : '<div class="empty">No medicines expiring within 90 days</div>';
+}
+
+function showScreen(name, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('fab-btn').style.display = name === 'stock' ? 'flex' : 'none';
+  if(name === 'dispense') populateDispenseSelect();
+  if(name === 'log') loadLogs();
+  if(name === 'report') { loadLogs().then(() => renderReport()); }
+}
+
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function bgClose(e, id) { if(e.target === e.currentTarget) closeModal(id); }
+
+document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+loadMedicines();
+</script>
+</body>
+</html>
