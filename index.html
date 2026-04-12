@@ -276,7 +276,7 @@ function updateSummary() {
 }
 
 function renderStock() {
-  const q = (document.getElementById('search').value || '').toLowerCase().trim();
+  const q = (document.getElementById('search').value || '').toLowerCase();
   let list = getSorted(medicines);
   if(q) list = list.filter(m => (m.name||'').toLowerCase().trim().includes(q) || (m.batch||'').toLowerCase().trim().includes(q) || (m.type||'').toLowerCase().trim().includes(q));
   if(currentFilter === 'critical') list = list.filter(m => daysUntil(m.expiry) <= 7);
