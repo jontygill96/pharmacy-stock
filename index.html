@@ -278,7 +278,7 @@ function updateSummary() {
 function renderStock() {
   const q = (document.getElementById('search').value || '').toLowerCase();
   let list = getSorted(medicines);
-  if(q) list = list.filter(m => (m.name||'').trim().toLowerCase().includes(q) || (m.batch||'').trim().toLowerCase().includes(q) || (m.type||'').trim().toLowerCase().includes(q));
+  if(q) list = list.filter(m => (m.name||'').toLowerCase().includes(q) || (m.batch||'').toLowerCase().includes(q) || (m.type||'').toLowerCase().includes(q));
   if(currentFilter === 'critical') list = list.filter(m => daysUntil(m.expiry) <= 7);
   else if(currentFilter === 'low') list = list.filter(m => m.qty <= m.threshold);
   else if(currentFilter !== 'all') list = list.filter(m => m.type.toLowerCase() === currentFilter);
@@ -432,7 +432,15 @@ function dispense() {
 function loadMedicines() {
   return api({action:'getMedicines'}).then(r => {
     if(r.status === 'ok') {
-      medicines = r.data.map(m => ({...m, qty: parseInt(m.qty)||0, threshold: parseInt(m.threshold)||0}));
+      medicines = r.data.map(m => ({
+        id: m.id || m.ID,
+        name: (m.name || m.Name || '').toString().trim(),
+        type: (m.type || m.Type || '').toString().trim(),
+        batch: (m.batch || m.Batch || '').toString().trim(),
+        expiry: (m.expiry || m.Expiry || '').toString().trim(),
+        qty: parseInt(m.qty || m.Qty) || 0,
+        threshold: parseInt(m.threshold || m.Threshold) || 0
+      }));
       updateHeader(); updateSummary(); renderStock();
     }
   }).catch(() => {
