@@ -116,7 +116,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <div class="stat-card"><div class="stat-num" id="s-exp7" style="color:#111">-</div><div class="stat-label">Expiring &le;7 days</div></div>
       <div class="stat-card"><div class="stat-num" id="s-exp30" style="color:#dc2626">-</div><div class="stat-label">Expiring &le;30 days</div></div>
     </div>
-    <input class="search-bar" type="text" placeholder="Search medicine or batch..." oninput="renderStock()" id="search">
+    <input class="search-bar" type="text" placeholder="Search medicine or batch..." oninput="renderStock()" onkeyup="renderStock()" id="search">
     <div class="filter-row">
       <div class="filter-chip active" onclick="setFilter('all',this)">All</div>
       <div class="filter-chip" onclick="setFilter('critical',this)">Urgent</div>
@@ -276,9 +276,9 @@ function updateSummary() {
 }
 
 function renderStock() {
-  const q = (document.getElementById('search').value || '').toLowerCase();
+  const q = (document.getElementById('search').value || '').toLowerCase().trim();
   let list = getSorted(medicines);
-  if(q) list = list.filter(m => m.name.toLowerCase().includes(q) || (m.batch||'').toLowerCase().includes(q) || m.type.toLowerCase().includes(q));
+  if(q) list = list.filter(m => (m.name||'').toLowerCase().trim().includes(q) || (m.batch||'').toLowerCase().trim().includes(q) || (m.type||'').toLowerCase().trim().includes(q));
   if(currentFilter === 'critical') list = list.filter(m => daysUntil(m.expiry) <= 7);
   else if(currentFilter === 'low') list = list.filter(m => m.qty <= m.threshold);
   else if(currentFilter !== 'all') list = list.filter(m => m.type.toLowerCase() === currentFilter);
@@ -432,7 +432,7 @@ function dispense() {
 function loadMedicines() {
   return api({action:'getMedicines'}).then(r => {
     if(r.status === 'ok') {
-      medicines = r.data.map(m => ({...m, qty: parseInt(m.qty)||0, threshold: parseInt(m.threshold)||0}));
+      medicines = r.data.map(m => ({...m, name: (m.name||'').trim(), type: (m.type||'').trim(), batch: (m.batch||'').trim(), qty: parseInt(m.qty)||0, threshold: parseInt(m.threshold)||0}));
       updateHeader(); updateSummary(); renderStock();
     }
   }).catch(() => {
